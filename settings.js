@@ -40,7 +40,7 @@ function closeSettingModal() {
 
 function updateTempSetting(key, value) {
   tempSettings[key] = value;
-  renderSettingModal();
+  renderSettingModal(true);
 }
 
 function applySettings() {
@@ -76,12 +76,15 @@ function applySettings() {
   closeSettingModal();
 }
 
-function renderSettingModal() {
+function renderSettingModal(keepScroll = false) {
   const content = document.getElementById("setting-modal-content");
   if (!content) return;
 
+  const prevScrollEl = document.getElementById("setting-scroll-area");
+  const prevScrollTop = (keepScroll && prevScrollEl) ? prevScrollEl.scrollTop : 0;
+
   content.innerHTML = `
-    <div style="overflow-y: auto; max-height: 50vh; display: flex; flex-direction: column; gap: 5px; width: 100%; padding-right: 4px; box-sizing: border-box;">
+    <div id="setting-scroll-area" style="overflow-y: auto; max-height: 50vh; display: flex; flex-direction: column; gap: 5px; width: 100%; padding-right: 4px; box-sizing: border-box;">
       <div class="setting-row">
         <div class="setting-label">大会種別</div>
         <div class="toggle-group">
@@ -167,6 +170,11 @@ function renderSettingModal() {
     </div>
     <button class="action-btn" style="width: 100%; background: #333333 !important; margin-top: 20px !important;" onclick="applySettings()">APPLY</button>
   `;
+
+  if (keepScroll) {
+    const nextScrollEl = document.getElementById("setting-scroll-area");
+    if (nextScrollEl) nextScrollEl.scrollTop = prevScrollTop;
+  }
 }
 
 function clearAllHistory() {
