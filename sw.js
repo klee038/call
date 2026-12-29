@@ -1,4 +1,4 @@
-﻿const CACHE_NAME = 'umpire_v30.5'; 
+﻿const CACHE_NAME = 'calp_v1.0'; 
 const urlsToCache = [
   './',
   './index.html',
