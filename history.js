@@ -21,7 +21,9 @@ function boardSave() {
     resultDetails: resultDetails,
     ceNotice: ceNotice,
     msh: JSON.stringify(matchScoreHistory),
-    mtl: JSON.stringify(matchTimeline), 
+    mtl: JSON.stringify(matchTimeline),
+    mst: matchStartTime,
+    met: matchEndTime,
     recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null 
   });
 }
@@ -31,24 +33,36 @@ function boardSave() {
  */
 function boardUndo() {
   if (sL === 0 && sR === 0 && !isOver && !isSelectingRoles) {
-    isSelectingRoles = true;
-    
-    // 連打による空回りを防ぐため、配列にデータが残っている場合のみpopを実行する
-    if (typeof Recorder !== 'undefined' && Recorder.data && Array.isArray(Recorder.data.timeline) && Recorder.data.timeline.length > 0) {
-        let lastLog = Recorder.data.timeline[Recorder.data.timeline.length - 1];
-        if (lastLog && lastLog.type === 'SR') {
-            Recorder.data.timeline.pop();
-        }
+    if (flowIsDouble) {
+      isSelectingRoles = true;
+      
+      // 連打による空回りを防ぐため、配列にデータが残っている場合のみpopを実行する
+      if (typeof Recorder !== 'undefined' && Recorder.data && Array.isArray(Recorder.data.timeline) && Recorder.data.timeline.length > 0) {
+          let lastLog = Recorder.data.timeline[Recorder.data.timeline.length - 1];
+          if (lastLog && lastLog.type === 'SR') {
+              Recorder.data.timeline.pop();
+          }
+      }
+      
+      document.getElementById("board-ui").style.display = "flex";
+      if (typeof initRoleSelectionOverlay === 'function') initRoleSelectionOverlay();
+      if (typeof syncBoardDOM === 'function') syncBoardDOM();
+      if (typeof saveActiveBackup === 'function') saveActiveBackup();
+      return;
+    } else if (gL === 0 && gR === 0 && hist.length === 0) {
+      // シングルスの1ゲーム目 0-0：開始コールありならSTART CALLへ、なしならTOSS画面へ戻す
+      if (typeof flowIsOfficialCall !== 'undefined' && flowIsOfficialCall && typeof showLongCallOverlay === 'function') {
+        showLongCallOverlay();
+      } else if (typeof flowPrev === 'function') {
+        flowPrev();
+      }
+      return;
     }
-    
-    document.getElementById("board-ui").style.display = "flex";
-    if (typeof initRoleSelectionOverlay === 'function') initRoleSelectionOverlay();
-    if (typeof syncBoardDOM === 'function') syncBoardDOM();
-    if (typeof saveActiveBackup === 'function') saveActiveBackup();
-    return;
+    // シングルスの2ゲーム目以降 0-0 で hist がある場合は下の通常の hist.pop() に進み、前ゲーム終了バナーへ戻す
   }
 
   if (hist.length === 0) return;
+  if (typeof lastScoreTapTime !== 'undefined') lastScoreTapTime = 0;
 
   redoStack.push({
     sL: sL, sR: sR, gL: gL, gR: gR, srvL: srvL,
@@ -63,6 +77,8 @@ function boardUndo() {
     ceNotice: ceNotice,
     msh: JSON.stringify(matchScoreHistory),
     mtl: JSON.stringify(matchTimeline),
+    mst: matchStartTime,
+    met: matchEndTime,
     recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null
   });
 
@@ -82,6 +98,8 @@ function boardUndo() {
   ceNotice = l.ceNotice;
   matchScoreHistory = JSON.parse(l.msh);
   if (l.mtl) matchTimeline = JSON.parse(l.mtl);
+  matchStartTime = l.mst !== undefined ? l.mst : matchStartTime;
+  matchEndTime = l.met !== undefined ? l.met : null;
 
   if (typeof Recorder !== 'undefined') {
     if (l.recorderData) {
@@ -96,7 +114,7 @@ function boardUndo() {
     if (typeof syncBoardDOM === 'function') syncBoardDOM();
   } else {
     document.getElementById("role-selection-overlay").style.display = "none";
-    if (typeof triggerBannerDisplay === 'function') triggerBannerDisplay(needsOverlay);
+    if (typeof triggerBannerDisplay === 'function') triggerBannerDisplay(needsOverlay || isOver);
     if (typeof syncBoardDOM === 'function') syncBoardDOM();
   }
 
@@ -108,6 +126,7 @@ function boardUndo() {
  */
 function boardRedo() {
   if (redoStack.length > 0) {
+    if (typeof lastScoreTapTime !== 'undefined') lastScoreTapTime = 0;
     hist.push({
       sL: sL, sR: sR, gL: gL, gR: gR, srvL: srvL,
       tL1: tL1, tL2: tL2, tR1: tR1, tR2: tR2, 
@@ -121,6 +140,8 @@ function boardRedo() {
       ceNotice: ceNotice,
       msh: JSON.stringify(matchScoreHistory),
       mtl: JSON.stringify(matchTimeline),
+      mst: matchStartTime,
+      met: matchEndTime,
       recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null
     });
 
@@ -140,6 +161,8 @@ function boardRedo() {
     ceNotice = l.ceNotice;
     matchScoreHistory = JSON.parse(l.msh);
     if (l.mtl) matchTimeline = JSON.parse(l.mtl);
+    matchStartTime = l.mst !== undefined ? l.mst : matchStartTime;
+    matchEndTime = l.met !== undefined ? l.met : null;
 
     if (typeof Recorder !== 'undefined') {
       if (l.recorderData) {
@@ -193,7 +216,9 @@ function checkActiveBackupOnLoad() {
         let matchScoreStr = `${state.gL} - ${state.gR}`;
         let gameDetails = (state.matchScoreHistory || []).map(g => `${g.a}-${g.b}`).join(', ');
         
-        let isInitialLeftNowLeft = (state.nL1 === state.initialNL1);
+        let isInitialLeftNowLeft = !state.flowIsDouble
+          ? (state.nL1 === state.initialNL1)
+          : (state.nL1 === state.initialNL1 || state.nL1 === state.initialNL2);
         let aScore = isInitialLeftNowLeft ? state.sL : state.sR;
         let bScore = isInitialLeftNowLeft ? state.sR : state.sL;
         gameDetails += (gameDetails ? ", " : "") + `(${aScore}-${bScore} 途中)`;
@@ -380,6 +405,9 @@ function resumeMatchFromState(state) {
   
   matchScoreHistory = state.matchScoreHistory || [];
   matchDefaultRole = state.matchDefaultRole || {};
+  matchStartTime = state.matchStartTime || null;
+  matchEndTime = state.matchEndTime || null;
+  if (typeof lastScoreTapTime !== 'undefined') lastScoreTapTime = 0;
   
   matchTimeline = state.matchTimeline || [];
   if (typeof matchTimeline === 'string') {
@@ -394,9 +422,19 @@ function resumeMatchFromState(state) {
       if (state.recorderData) {
         Recorder.loadData(state.recorderData);
       } else {
-        let oldTL = (tL1 === tL2 || !tL2) ? tL1 : `${tL1} / ${tL2}`;
-        let oldTR = (tR1 === tR2 || !tR2) ? tR1 : `${tR1} / ${tR2}`;
-        Recorder.initMatch(flowIsDouble, oldTL, oldTR, nL1, nL2, nR1, nR2);
+        let initOldTL = (initialTL1 === initialTL2 || !initialTL2) ? initialTL1 : `${initialTL1} / ${initialTL2}`;
+        let initOldTR = (initialTR1 === initialTR2 || !initialTR2) ? initialTR1 : `${initialTR1} / ${initialTR2}`;
+        let fallbackTL = initOldTL || ((tL1 === tL2 || !tL2) ? tL1 : `${tL1} / ${tL2}`);
+        let fallbackTR = initOldTR || ((tR1 === tR2 || !tR2) ? tR1 : `${tR1} / ${tR2}`);
+        Recorder.initMatch(
+          flowIsDouble,
+          fallbackTL,
+          fallbackTR,
+          initialNL1 || nL1,
+          initialNL2 || nL2,
+          initialNR1 || nR1,
+          initialNR2 || nR2
+        );
       }
     } catch(e) {
       console.warn("Recorderデータの復元に失敗しました", e);
@@ -418,6 +456,6 @@ function resumeMatchFromState(state) {
   } else {
     document.getElementById("role-selection-overlay").style.display = "none";
     if (typeof syncBoardDOM === 'function') syncBoardDOM();
-    if (typeof triggerBannerDisplay === 'function') triggerBannerDisplay(needsOverlay);
+    if (typeof triggerBannerDisplay === 'function') triggerBannerDisplay(needsOverlay || isOver);
   }
 }

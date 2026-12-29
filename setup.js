@@ -101,7 +101,30 @@ function flowPrev() {
   renderFlow();
 }
 
+function syncPlayerInputsToState() {
+  const tl1 = document.getElementById("input-tl1");
+  const tr1 = document.getElementById("input-tr1");
+  const pl1 = document.getElementById("input-pl1");
+  const pr1 = document.getElementById("input-pr1");
+  const tl2 = document.getElementById("input-tl2");
+  const tr2 = document.getElementById("input-tr2");
+  const pl2 = document.getElementById("input-pl2");
+  const pr2 = document.getElementById("input-pr2");
+
+  if (tl1) txtTL1 = tl1.value.trim();
+  if (tr1) txtTR1 = tr1.value.trim();
+  if (pl1) txtPL1 = pl1.value.trim();
+  if (pr1) txtPR1 = pr1.value.trim();
+  if (tl2) txtTL2 = tl2.value.trim();
+  if (tr2) txtTR2 = tr2.value.trim();
+  if (pl2) txtPL2 = pl2.value.trim();
+  if (pr2) txtPR2 = pr2.value.trim();
+}
+
 function flowBack() {
+  if (flowStep === 2) {
+    syncPlayerInputsToState();
+  }
   if (flowStep > 1) {
     flowStep--;
     renderFlow();
@@ -238,4 +261,9 @@ function previewAndGenerateStartQR() {
       generateStartMatchQR(matchData);
     }
   }
+}
+
+// 起動時に保存済みのデフォルト設定を反映
+if (typeof loadDefaultSettings === 'function') {
+  loadDefaultSettings();
 }

@@ -76,6 +76,8 @@ function openCurrentMatchQRModal() {
       matchScoreHistory: matchScoreHistory,
       matchDefaultRole: matchDefaultRole,
       matchTimeline: matchTimeline,
+      matchStartTime: (typeof matchStartTime !== 'undefined') ? matchStartTime : null,
+      matchEndTime: (typeof matchEndTime !== 'undefined') ? matchEndTime : null,
       recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null
     };
 

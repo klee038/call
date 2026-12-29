@@ -2,6 +2,29 @@
 // 設定画面・データ管理・WakeLock (settings.js)
 // =========================================
 
+function loadDefaultSettings() {
+  try {
+    const saved = localStorage.getItem('call_default_settings');
+    if (!saved) return;
+    const parsed = JSON.parse(saved);
+    if (!parsed || typeof parsed !== 'object') return;
+
+    defaultSettings = { ...defaultSettings, ...parsed };
+
+    flowIsDouble = defaultSettings.isDouble;
+    flowMaxGames = defaultSettings.maxGames;
+    flowMaxPoints = defaultSettings.maxPoints;
+    flowHasCE = defaultSettings.hasCE;
+    flowHasInterval = defaultSettings.hasInterval;
+    flowHasSetting = defaultSettings.hasSetting;
+    flowHasCourtSelect = defaultSettings.hasCourtSelect !== undefined ? defaultSettings.hasCourtSelect : true;
+    flowIsOfficialCall = defaultSettings.isOfficialCall !== undefined ? defaultSettings.isOfficialCall : true;
+    flowIsTeamMatch = defaultSettings.isTeamMatch !== undefined ? defaultSettings.isTeamMatch : false;
+  } catch (e) {
+    console.warn("デフォルト設定の読み込みに失敗しました:", e);
+  }
+}
+
 function openSettingModal() {
   const overlay = document.getElementById("setting-overlay");
   if (!overlay) return;
@@ -40,6 +63,9 @@ function applySettings() {
   let isPlaying = boardUi && (boardUi.style.display === "flex" || boardUi.style.display === "block");
   
   if (!isPlaying) {
+      if (flowStep === 2 && typeof syncPlayerInputsToState === 'function') {
+          syncPlayerInputsToState();
+      }
       if (typeof renderFlow === 'function') renderFlow();
   }
   

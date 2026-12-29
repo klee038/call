@@ -24,6 +24,12 @@ let matchDefaultRole = {};
 // 一球ごとの得点経過を記録するタイムライン配列
 let matchTimeline = [];
 
+// 試合の開始・終了時刻（ミリ秒タイムスタンプ）と誤ダブルタップ防止ガード
+let matchStartTime = null;
+let matchEndTime = null;
+let lastScoreTapTime = 0;
+const SCORE_TAP_COOLDOWN_MS = 400;
+
 function resetNames() {
   flowStep = 1;
   tossWinner = null; winnerChoice = null; loserChoice = null;
@@ -35,7 +41,11 @@ function resetNames() {
   matchScoreHistory = [];
   matchDefaultRole = {};
   matchTimeline = [];
+  matchStartTime = null;
+  matchEndTime = null;
+  lastScoreTapTime = 0;
   justAfterInterval = false;
+  if (typeof stopIntervalTimer === 'function') stopIntervalTimer();
   sL = 0; sR = 0; gL = 0; gR = 0;
   isOver = false; needsOverlay = false; ivDoneInThisGame = false; isSelectingRoles = true;
   overlayMsg = ""; resultDetails = ""; ceNotice = ""; annL = ""; annR = "";
@@ -86,6 +96,7 @@ function finalizeAndStart() {
   initialTL1 = txtTL1; initialTL2 = txtTL2; initialTR1 = txtTR1; initialTR2 = txtTR2; 
   initialNL1 = txtPL1; initialNL2 = txtPL2; initialNR1 = txtPR1; initialNR2 = txtPR2; 
   matchScoreHistory = []; matchTimeline = []; justAfterInterval = false;
+  matchStartTime = null; matchEndTime = null; lastScoreTapTime = 0;
 
   let swapCourts = (tossWinner === 'L' && (winnerChoice === 'RIGHT' || loserChoice === 'LEFT')) ||
                    (tossWinner === 'R' && (winnerChoice === 'LEFT' || loserChoice === 'RIGHT'));
@@ -122,12 +133,12 @@ function finalizeAndStart() {
   pL1IsRight = pR1IsRight = true; 
   document.getElementById("game-flow-container").style.display = "none";
 
-  // 旧仕様との互換性（Recorder等）のための一時的な結合変数
-  let oldTL = (tL1 === tL2 || !tL2) ? tL1 : `${tL1} / ${tL2}`;
-  let oldTR = (tR1 === tR2 || !tR2) ? tR1 : `${tR1} / ${tR2}`;
+  // PDFスコアシートと行座標を一致させるため、Recorderにはトス入替前のinitial座標を渡す
+  let initOldTL = (initialTL1 === initialTL2 || !initialTL2) ? initialTL1 : `${initialTL1} / ${initialTL2}`;
+  let initOldTR = (initialTR1 === initialTR2 || !initialTR2) ? initialTR1 : `${initialTR1} / ${initialTR2}`;
 
   if (typeof Recorder !== 'undefined') {
-    Recorder.initMatch(flowIsDouble, oldTL, oldTR, nL1, nL2, nR1, nR2);
+    Recorder.initMatch(flowIsDouble, initOldTL, initOldTR, initialNL1, initialNL2, initialNR1, initialNR2);
   }
 
   if (!flowIsDouble) {
@@ -144,6 +155,7 @@ function finalizeAndStart() {
         document.getElementById("board-ui").style.display = "flex";
       }
     } else {
+      if (!matchStartTime) matchStartTime = Date.now();
       document.getElementById("board-ui").style.display = "flex";
     }
   } else {
@@ -159,6 +171,11 @@ function finalizeAndStart() {
 
 function scoreAdd(isLeft) {
   if (isOver || needsOverlay || isSelectingRoles) return;
+  const now = Date.now();
+  if (now - lastScoreTapTime < SCORE_TAP_COOLDOWN_MS) return;
+  lastScoreTapTime = now;
+  if (!matchStartTime) matchStartTime = now;
+
   if (typeof boardSave === 'function') boardSave();
   justAfterInterval = false;
 
@@ -284,6 +301,7 @@ function gameEndCore(leftWon) {
 
   if (gL === winTarget || gR === winTarget) {
     isOver = true;
+    matchEndTime = Date.now();
     let isL = (gL === winTarget);
     overlayMsg = "MATCH WON BY\n" + (isL ? (typeof getBannerName === 'function' ? getBannerName(true) : "") : (typeof getBannerName === 'function' ? getBannerName(false) : ""));
     
@@ -395,14 +413,50 @@ function handleBannerTap() {
 function triggerBannerDisplay(show) {
   const banner = document.getElementById("bottom-banner");
   if (!banner) return;
+  const finishActions = document.getElementById("banner-finish-actions");
   if (show) {
     document.getElementById("banner-msg-field").innerText = overlayMsg;
     document.getElementById("banner-details-field").innerText = resultDetails;
     document.getElementById("banner-notice-field").innerText = ceNotice;
     document.getElementById("banner-action-trigger").innerText = isOver ? "FINISH" : "NEXT";
+    if (finishActions) finishActions.style.display = isOver ? "flex" : "none";
+
+    if (typeof startIntervalTimer === 'function' && typeof stopIntervalTimer === 'function') {
+      if (!isOver && flowHasInterval && overlayMsg === "INTERVAL") {
+        startIntervalTimer(60, "INTERVAL (60s)");
+      } else if (!isOver && flowHasInterval && overlayMsg.includes("WON BY")) {
+        startIntervalTimer(120, "GAME INTERVAL (120s)");
+      } else {
+        stopIntervalTimer();
+      }
+    }
+
     banner.style.display = "block";
   } else {
+    if (typeof stopIntervalTimer === 'function') stopIntervalTimer();
+    if (finishActions) finishActions.style.display = "none";
     banner.style.display = "none";
+  }
+}
+
+function buildCurrentStateSnapshot() {
+  return {
+    flowIsDouble, flowMaxGames, flowMaxPoints, flowHasCE, flowHasInterval, flowHasSetting, flowIsTeamMatch,
+    sL, sR, gL, gR, srvL, tL1, tL2, tR1, tR2, nL1, nL2, nR1, nR2,
+    pL1IsRight, pR1IsRight, isOver, needsOverlay, ivDoneInThisGame, isSelectingRoles,
+    overlayMsg, resultDetails, ceNotice, annL, annR, shownCountL, shownCountR, justAfterInterval,
+    initialTL1, initialTL2, initialTR1, initialTR2, initialNL1, initialNL2, initialNR1, initialNR2,
+    matchScoreHistory, matchDefaultRole, matchTimeline, matchStartTime, matchEndTime,
+    hist, redoStack,
+    recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null
+  };
+}
+
+function exportCurrentMatchPDF() {
+  if (typeof generatePDF === 'function') {
+    generatePDF(buildCurrentStateSnapshot());
+  } else {
+    alert("PDF生成機能が読み込まれていません。ページをリロードしてください。");
   }
 }
 
@@ -464,17 +518,10 @@ function getBannerName(isL) {
 
 function saveActiveBackup() {
   if (flowStep < 3) return; 
-  let stateData = {
-    flowIsDouble, flowMaxGames, flowMaxPoints, flowHasCE, flowHasInterval, flowHasSetting, flowIsTeamMatch,
-    sL, sR, gL, gR, srvL, tL1, tL2, tR1, tR2, nL1, nL2, nR1, nR2,
-    pL1IsRight, pR1IsRight, isOver, needsOverlay, ivDoneInThisGame, isSelectingRoles,
-    overlayMsg, resultDetails, ceNotice, annL, annR, shownCountL, shownCountR, justAfterInterval,
-    initialTL1, initialTL2, initialTR1, initialTR2, initialNL1, initialNL2, initialNR1, initialNR2, 
-    matchScoreHistory, matchDefaultRole, matchTimeline,
-    hist, redoStack,
-    recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null 
-  };
-  localStorage.setItem('call_active_backup', JSON.stringify(stateData));
+  let stateData = buildCurrentStateSnapshot();
+  try {
+    localStorage.setItem('call_active_backup', JSON.stringify(stateData));
+  } catch (e) {}
 }
 
 function clearActiveBackup() {
@@ -518,16 +565,7 @@ function saveMatchToHistory(status) {
     gameDetails += (gameDetails ? ", " : "") + `(${aScore}-${bScore} 途中)`;
   }
 
-  let stateData = {
-    flowIsDouble, flowMaxGames, flowMaxPoints, flowHasCE, flowHasInterval, flowHasSetting, flowIsTeamMatch,
-    sL, sR, gL, gR, srvL, tL1, tL2, tR1, tR2, nL1, nL2, nR1, nR2,
-    pL1IsRight, pR1IsRight, isOver, needsOverlay, ivDoneInThisGame, isSelectingRoles,
-    overlayMsg, resultDetails, ceNotice, annL, annR, shownCountL, shownCountR, justAfterInterval,
-    initialTL1, initialTL2, initialTR1, initialTR2, initialNL1, initialNL2, initialNR1, initialNR2, 
-    matchScoreHistory, matchDefaultRole, matchTimeline,
-    hist, redoStack,
-    recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null
-  };
+  let stateData = buildCurrentStateSnapshot();
 
   let newItem = {
     id: now.getTime().toString(),

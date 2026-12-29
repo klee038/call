@@ -20,8 +20,10 @@ function syncVolumeCallカンペ() {
       
       let isL = (gL > gR);
       let matchScoreStr = isL ? `${gL}-${gR}` : `${gR}-${gL}`;
-      let matchWinnerPlayer1 = isL ? nL1 : nR1;
-      let winnerIsInitialLeft = (matchWinnerPlayer1 === initialNL1);
+      let isLeftInitialLeft = !flowIsDouble
+          ? (nL1 === initialNL1)
+          : (nL1 === initialNL1 || nL1 === initialNL2);
+      let winnerIsInitialLeft = isL ? isLeftInitialLeft : !isLeftInitialLeft;
       
       let historyStrs = matchScoreHistory.map(game => {
           if (winnerIsInitialLeft) {
@@ -290,6 +292,9 @@ function closeLongCallOverlay() {
   const overlay = document.getElementById("long-call-overlay");
   if (overlay) overlay.style.display = "none";
   
+  if (typeof matchStartTime !== 'undefined' && !matchStartTime) {
+    matchStartTime = Date.now();
+  }
   document.getElementById("board-ui").style.display = "flex";
   
   if (typeof syncBoardDOM === 'function') syncBoardDOM();
@@ -312,3 +317,207 @@ function backFromLongCallOverlay() {
     if (typeof renderFlow === 'function') renderFlow();
   }
 }
+
+// =========================================
+// とっさの審判コール辞典（補助カンペ）
+// =========================================
+
+const CALL_REFERENCE_LIST = [
+  // 判定・ラリー
+  { cat: "rally", en: "Let.", kana: "レット", note: "やり直し（妨害・シャトル破損・サーバー準備前など）" },
+  { cat: "rally", en: "Play.", kana: "プレイ", note: "プレー開始・再開" },
+  { cat: "rally", en: "Fault.", kana: "フォルト", note: "反則（タッチネット・ドリブル・オーバーネット等）" },
+  { cat: "rally", en: "Service fault.", kana: "サービスフォルト", note: "サービスの反則" },
+  { cat: "rally", en: "Fault, receiver.", kana: "フォルト、レシーバー", note: "レシーバーの反則（構える前の動き出し等）" },
+  { cat: "rally", en: "Service over.", kana: "サービスオーバー", note: "サーブ権交代" },
+  { cat: "rally", en: "In.", kana: "イン", note: "ライン上・コート内" },
+  { cat: "rally", en: "Out.", kana: "アウト", note: "ライン外" },
+  { cat: "rally", en: "Correction, In.", kana: "コレクション、イン", note: "線審判定を主審が「イン」に訂正" },
+  { cat: "rally", en: "Correction, Out.", kana: "コレクション、アウト", note: "線審判定を主審が「アウト」に訂正" },
+  // 進行・確認
+  { cat: "control", en: "Are you ready?", kana: "アーユーレディ？", note: "試合開始・再開前の準備確認" },
+  { cat: "control", en: "Wipe the court.", kana: "ワイプ・ザ・コート", note: "コートの汗拭きを指示" },
+  { cat: "control", en: "Change shuttle.", kana: "チェンジ・シャトル", note: "シャトル交換の許可" },
+  { cat: "control", en: "Test shuttle.", kana: "テスト・シャトル", note: "新しいシャトルの試し打ち" },
+  { cat: "control", en: "20 seconds.", kana: "トゥエンティ・セカンズ", note: "インターバル・ゲーム間の残り20秒コール" },
+  { cat: "control", en: "Change ends.", kana: "チェンジエンズ", note: "コート交代" },
+  { cat: "control", en: "Play is suspended.", kana: "プレイ・イズ・サスペンディッド", note: "怪我・設備トラブル等で試合を一時中断" },
+  // 警告・違反・棄権
+  { cat: "misconduct", en: "Come here.", kana: "カムヒア", note: "警告等のため選手を主審台へ呼ぶ" },
+  { cat: "misconduct", en: "[Name], warning for misconduct.", kana: "（選手名）、ワーニング・フォー・ミスコンダクト", note: "イエローカード（遅延行為・マナー違反の警告）" },
+  { cat: "misconduct", en: "[Name], fault for misconduct.", kana: "（選手名）、フォルト・フォー・ミスコンダクト", note: "レッドカード（警告後の再違反等で相手に1点）" },
+  { cat: "misconduct", en: "[Name], retired.", kana: "（選手名）、リタイアド", note: "選手の途中棄権を宣告" }
+];
+
+let currentCallRefCategory = "all";
+
+function openCallReferenceModal() {
+  const overlay = document.getElementById("call-ref-overlay");
+  if (!overlay) return;
+  overlay.style.display = "flex";
+  renderCallReferenceList();
+}
+
+function closeCallReferenceModal() {
+  const overlay = document.getElementById("call-ref-overlay");
+  if (overlay) overlay.style.display = "none";
+}
+
+function switchCallRefCategory(cat) {
+  currentCallRefCategory = cat;
+  const tabs = document.querySelectorAll("#call-ref-tabs .call-ref-tab");
+  tabs.forEach(btn => {
+    if (btn.getAttribute("data-cat") === cat) {
+      btn.classList.add("selected");
+    } else {
+      btn.classList.remove("selected");
+    }
+  });
+  renderCallReferenceList();
+}
+
+function renderCallReferenceList() {
+  const listEl = document.getElementById("call-ref-list");
+  if (!listEl) return;
+
+  const items = currentCallRefCategory === "all"
+    ? CALL_REFERENCE_LIST
+    : CALL_REFERENCE_LIST.filter(item => item.cat === currentCallRefCategory);
+
+  listEl.innerHTML = items.map(item => `
+    <div class="call-ref-item">
+      <div class="call-ref-en">${item.en}</div>
+      <div class="call-ref-kana">${item.kana}</div>
+      <div class="call-ref-note">${item.note}</div>
+    </div>
+  `).join("");
+}
+
+// =========================================
+// インターバル・ゲーム間タイマー (60秒/120秒・省電力設計)
+// =========================================
+
+let intervalTimerId = null;
+let intervalTimerEndAt = 0;
+let intervalTimerRemainingSec = 0;
+let intervalTimerPaused = false;
+let intervalTimer20sNotified = false;
+let intervalTimerLabelBase = "INTERVAL";
+let intervalTimerActive = false;
+
+function formatTimerMMSS(sec) {
+  let s = Math.max(0, Math.floor(sec));
+  let m = Math.floor(s / 60);
+  let r = s % 60;
+  return `${m}:${('0' + r).slice(-2)}`;
+}
+
+function startIntervalTimer(durationSec, labelText) {
+  stopIntervalTimer();
+
+  const box = document.getElementById("banner-timer-box");
+  if (!box) return;
+
+  intervalTimerActive = true;
+  intervalTimerPaused = false;
+  intervalTimer20sNotified = false;
+  intervalTimerLabelBase = labelText || "INTERVAL";
+  intervalTimerRemainingSec = durationSec;
+  intervalTimerEndAt = Date.now() + durationSec * 1000;
+
+  box.style.display = "block";
+  renderIntervalTimerUI(durationSec);
+
+  intervalTimerId = setInterval(tickIntervalTimer, 1000);
+}
+
+function stopIntervalTimer() {
+  if (intervalTimerId !== null) {
+    clearInterval(intervalTimerId);
+    intervalTimerId = null;
+  }
+  intervalTimerActive = false;
+  intervalTimerPaused = false;
+  intervalTimer20sNotified = false;
+  intervalTimerEndAt = 0;
+  intervalTimerRemainingSec = 0;
+
+  const box = document.getElementById("banner-timer-box");
+  if (box) box.style.display = "none";
+}
+
+function toggleIntervalTimerPause() {
+  if (!intervalTimerActive || intervalTimerRemainingSec <= 0) return;
+
+  if (intervalTimerPaused) {
+    intervalTimerPaused = false;
+    intervalTimerEndAt = Date.now() + intervalTimerRemainingSec * 1000;
+    renderIntervalTimerUI(intervalTimerRemainingSec);
+    if (intervalTimerId === null) {
+      intervalTimerId = setInterval(tickIntervalTimer, 1000);
+    }
+  } else {
+    intervalTimerRemainingSec = Math.max(0, Math.ceil((intervalTimerEndAt - Date.now()) / 1000));
+    intervalTimerPaused = true;
+    if (intervalTimerId !== null) {
+      clearInterval(intervalTimerId);
+      intervalTimerId = null;
+    }
+    renderIntervalTimerUI(intervalTimerRemainingSec);
+  }
+}
+
+function tickIntervalTimer() {
+  if (!intervalTimerActive || intervalTimerPaused) return;
+
+  const remaining = Math.max(0, Math.ceil((intervalTimerEndAt - Date.now()) / 1000));
+  intervalTimerRemainingSec = remaining;
+  renderIntervalTimerUI(remaining);
+
+  if (remaining <= 20 && !intervalTimer20sNotified) {
+    intervalTimer20sNotified = true;
+    const enEl = document.getElementById("board-call-en");
+    const kanaEl = document.getElementById("board-call-kana");
+    if (enEl) enEl.innerHTML = "20 seconds.";
+    if (kanaEl) kanaEl.innerHTML = "トゥエンティ・セカンズ";
+  }
+
+  if (remaining <= 0) {
+    if (intervalTimerId !== null) {
+      clearInterval(intervalTimerId);
+      intervalTimerId = null;
+    }
+  }
+}
+
+function renderIntervalTimerUI(sec) {
+  const labelEl = document.getElementById("banner-timer-label");
+  const valEl = document.getElementById("banner-timer-val");
+  const callEl = document.getElementById("banner-timer-call");
+  if (!labelEl || !valEl || !callEl) return;
+
+  labelEl.innerText = intervalTimerPaused ? `${intervalTimerLabelBase} (PAUSED)` : intervalTimerLabelBase;
+  valEl.innerText = formatTimerMMSS(sec);
+
+  if (sec <= 20) {
+    valEl.classList.add("urgent");
+  } else {
+    valEl.classList.remove("urgent");
+  }
+
+  if (sec <= 0) {
+    callEl.innerText = "TIME — NEXTで再開";
+  } else if (sec <= 20) {
+    callEl.innerText = "20 seconds.（トゥエンティ・セカンズ）";
+  } else if (intervalTimerPaused) {
+    callEl.innerText = "タップで再開";
+  } else {
+    callEl.innerText = "タップで一時停止";
+  }
+}
+
+document.addEventListener('visibilitychange', function() {
+  if (!document.hidden && intervalTimerActive && !intervalTimerPaused) {
+    tickIntervalTimer();
+  }
+});

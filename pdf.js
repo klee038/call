@@ -51,7 +51,28 @@ function generatePDF(state) {
   });
   let displayTotalL = (histStrs.length > 0) ? totalMatchScoreL : "";
   let displayTotalR = (histStrs.length > 0) ? totalMatchScoreR : "";
-  let matchDate = state.date ? state.date.split(' ')[0] : "";
+
+  const formatDateYMD = (ts) => {
+    if (!ts) return "";
+    let d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    return d.getFullYear() + '/' + ('0' + (d.getMonth() + 1)).slice(-2) + '/' + ('0' + d.getDate()).slice(-2);
+  };
+  const formatTimeHM = (ts) => {
+    if (!ts) return "";
+    let d = new Date(ts);
+    if (isNaN(d.getTime())) return "";
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  };
+
+  let matchDate = state.date ? state.date.split(' ')[0] : formatDateYMD(state.matchStartTime);
+  let startTimeStr = formatTimeHM(state.matchStartTime);
+  let endTimeStr = formatTimeHM(state.matchEndTime);
+  let durationStr = "";
+  if (state.matchStartTime && state.matchEndTime && state.matchEndTime >= state.matchStartTime) {
+    let mins = Math.round((state.matchEndTime - state.matchStartTime) / 60000);
+    durationStr = `${mins}分`;
+  }
 
   const getGameRowsHTML = (gameIndex, gameLabelStr, isLastGame) => {
     let tableData = [];
@@ -257,9 +278,9 @@ function generatePDF(state) {
           <div class="footer-sign-box">主審署名<span class="sign-line"></span></div>
         </div>
         <div class="footer-row">
-          <div class="footer-time-box">開始時刻：<span class="time-line"></span></div>
-          <div class="footer-time-box">終了時刻：<span class="time-line"></span></div>
-          <div class="footer-time-box">試合時間：<span class="time-line"></span></div>
+          <div class="footer-time-box">開始時刻：<span class="time-line">${startTimeStr}</span></div>
+          <div class="footer-time-box">終了時刻：<span class="time-line">${endTimeStr}</span></div>
+          <div class="footer-time-box">試合時間：<span class="time-line">${durationStr}</span></div>
           <div class="footer-time-box">使用シャトル数：<span class="time-line"></span></div>
         </div>
       </div>

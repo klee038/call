@@ -82,8 +82,8 @@ function initRoleSelectionOverlay() {
           LEFT
         </div>
         <div class="role-picker-row" style="pointer-events: none; gap: 10px; width: 100%;">
-          <div class="player-tag ${boxFarClassL}${extFarL}" style="width: 100%; margin: 0; padding: 12px; background: rgba(255,255,255,0.05);">${boxFarNameL}</div>
-          <div class="player-tag ${boxNearClassL}${extNearL}" style="width: 100%; margin: 0; padding: 12px; background: rgba(255,255,255,0.05);">${boxNearNameL}</div>
+          <div class="player-tag ${boxFarClassL}${extFarL}" style="width: 100%; margin: 0; padding: 12px 26px; background: rgba(255,255,255,0.05);">${boxFarNameL}</div>
+          <div class="player-tag ${boxNearClassL}${extNearL}" style="width: 100%; margin: 0; padding: 12px 26px; background: rgba(255,255,255,0.05);">${boxNearNameL}</div>
         </div>
         <div class="toggle-hint" style="color: #3B82F6; font-size: 12px; font-weight: bold; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 4px; pointer-events: none;">
           <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
@@ -98,8 +98,8 @@ function initRoleSelectionOverlay() {
           RIGHT
         </div>
         <div class="role-picker-row" style="pointer-events: none; gap: 10px; width: 100%;">
-          <div class="player-tag ${boxFarClassR}${extFarR}" style="width: 100%; margin: 0; padding: 12px; background: rgba(255,255,255,0.05);">${boxFarNameR}</div>
-          <div class="player-tag ${boxNearClassR}${extNearR}" style="width: 100%; margin: 0; padding: 12px; background: rgba(255,255,255,0.05);">${boxNearNameR}</div>
+          <div class="player-tag ${boxFarClassR}${extFarR}" style="width: 100%; margin: 0; padding: 12px 26px; background: rgba(255,255,255,0.05);">${boxFarNameR}</div>
+          <div class="player-tag ${boxNearClassR}${extNearR}" style="width: 100%; margin: 0; padding: 12px 26px; background: rgba(255,255,255,0.05);">${boxNearNameR}</div>
         </div>
         <div class="toggle-hint" style="color: #3B82F6; font-size: 12px; font-weight: bold; margin-top: 18px; display: flex; align-items: center; justify-content: center; gap: 4px; pointer-events: none;">
           <svg viewBox="0 0 24 24" style="width: 16px; height: 16px; fill: currentColor;"><path d="M12 4V1L8 5l4 4V6c3.31 0 6 2.69 6 6 0 1.01-.25 1.97-.7 2.8l1.46 1.46C19.54 15.03 20 13.57 20 12c0-4.42-3.58-8-8-8zm0 14c-3.31 0-6-2.69-6-6 0-1.01.25-1.97.7-2.8L5.24 7.74C4.46 8.97 4 10.43 4 12c0 4.42 3.58 8 8 8v3l4-4-4-4v3z"/></svg>
@@ -161,9 +161,11 @@ function confirmRoles() {
       if (typeof showLongCallOverlay === 'function') {
           showLongCallOverlay();
       } else {
+          if (typeof matchStartTime !== 'undefined' && !matchStartTime) matchStartTime = Date.now();
           if (typeof syncBoardDOM === 'function') syncBoardDOM();
       }
   } else {
+      if (typeof matchStartTime !== 'undefined' && !matchStartTime) matchStartTime = Date.now();
       if (typeof syncBoardDOM === 'function') syncBoardDOM();
   }
 

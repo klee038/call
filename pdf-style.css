@@ -377,6 +377,9 @@
   border-bottom: 1px solid #000000;
   margin-left: 5px;
   height: 14px;
+  line-height: 14px;
+  font-size: 12px;
+  font-family: "Helvetica Neue", Arial, sans-serif;
   text-align: center; /* 中央揃え */
 }
 

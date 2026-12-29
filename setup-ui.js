@@ -26,24 +26,26 @@ function renderFlow() {
 
   const scanSvg = `<svg viewBox="0 0 24 24"><path d="M4 4h4v2H6v2H4V4zm16 0h-4v2h2v2h2V4zM4 20h4v-2H6v-2H4v4zm16 0h-4v-2h2v-2h2v4zM9 9h6v6H9V9z"/></svg>`;
   const qrGenSvg = `<svg viewBox="0 0 24 24"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm13-2h3v2h-3v-2zm-3 0h2v2h-2v-2zm3 3h3v2h-3v-2zm-3 0h2v4h-2v-4zm3 3h3v2h-3v-2z"/></svg>`;
+  const rosterOpenSvg = `<svg viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>`;
+  const rosterSaveSvg = `<svg viewBox="0 0 24 24"><path d="M15 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm-9-2V7H4v3H1v2h3v3h2v-3h3v-2H6zm9 4c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>`;
 
   let leftHeaderActions = `
     <div style="display: flex; gap: 15px; align-items: center;">
-      <button class="setting-icon-btn" onclick="openQRScannerModal()">
+      <button class="setting-icon-btn" onclick="openQRScannerModal()" title="QRスキャン" aria-label="QRスキャン">
         ${scanSvg}
       </button>
-      <button class="setting-icon-btn" onclick="openRosterModal()">
-        <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+      <button class="setting-icon-btn" onclick="openRosterModal()" title="名簿を開く" aria-label="名簿を開く">
+        ${rosterOpenSvg}
       </button>
     </div>
   `;
 
   let rightHeaderActions = `
     <div style="display: flex; gap: 15px;">
-      <button class="setting-icon-btn" onclick="openHistoryModal()">
+      <button class="setting-icon-btn" onclick="openHistoryModal()" title="試合履歴" aria-label="試合履歴">
         <svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
       </button>
-      <button class="setting-icon-btn" onclick="openSettingModal()">
+      <button class="setting-icon-btn" onclick="openSettingModal()" title="設定" aria-label="設定">
         <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
       </button>
     </div>
@@ -52,14 +54,14 @@ function renderFlow() {
   if (flowStep === 2) {
     leftHeaderActions = `
       <div style="display: flex; gap: 15px; align-items: center;">
-        <button class="setting-icon-btn" onclick="openQRScannerModal()">
+        <button class="setting-icon-btn" onclick="openQRScannerModal()" title="QRスキャン" aria-label="QRスキャン">
           ${scanSvg}
         </button>
-        <button class="setting-icon-btn" onclick="openRosterModal()">
-          <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-2 10h-4v4h-2v-4H7v-2h4V7h2v4h4v2z"/></svg>
+        <button class="setting-icon-btn" onclick="openRosterModal()" title="名簿を開く" aria-label="名簿を開く">
+          ${rosterOpenSvg}
         </button>
-        <button class="setting-icon-btn" onclick="saveCurrentPlayersToRoster()">
-          <svg viewBox="0 0 24 24"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V5h14v14zm-8-2h2v-4h4v-2h-4V7h-2v4H7v2h4z"/></svg>
+        <button class="setting-icon-btn" onclick="saveCurrentPlayersToRoster()" title="入力中の選手を名簿に登録" aria-label="入力中の選手を名簿に登録">
+          ${rosterSaveSvg}
         </button>
         ${!flowHasCourtSelect ? `
         <button class="swap-sides-btn" onclick="swapPlayersSides()">
@@ -72,13 +74,13 @@ function renderFlow() {
 
     rightHeaderActions = `
       <div style="display: flex; gap: 15px;">
-        <button class="setting-icon-btn" onclick="previewAndGenerateStartQR()">
+        <button class="setting-icon-btn" onclick="previewAndGenerateStartQR()" title="開始QRを発行" aria-label="開始QRを発行">
           ${qrGenSvg}
         </button>
-        <button class="setting-icon-btn" onclick="openHistoryModal()">
+        <button class="setting-icon-btn" onclick="openHistoryModal()" title="試合履歴" aria-label="試合履歴">
           <svg viewBox="0 0 24 24"><path d="M13 3c-4.97 0-9 4.03-9 9H1l3.89 3.89.07.14L9 12H6c0-3.87 3.13-7 7-7s7 3.13 7 7-3.13 7-7 7c-1.93 0-3.68-.79-4.94-2.06l-1.42 1.42C8.27 19.99 10.51 21 13 21c4.97 0 9-4.03 9-9s-4.03-9-9-9zm-1 5v5l4.28 2.54.72-1.21-3.5-2.08V8H12z"/></svg>
         </button>
-        <button class="setting-icon-btn" onclick="openSettingModal()">
+        <button class="setting-icon-btn" onclick="openSettingModal()" title="設定" aria-label="設定">
           <svg viewBox="0 0 24 24"><path d="M19.14,12.94c0.04-0.3,0.06-0.61,0.06-0.94c0-0.32-0.02-0.64-0.06-0.94l2.03-1.58c0.18-0.14,0.23-0.41,0.12-0.61 l-1.92-3.32c-0.12-0.22-0.37-0.29-0.59-0.22l-2.39,0.96c-0.5-0.38-1.03-0.7-1.62-0.94L14.4,2.81c-0.04-0.24-0.24-0.41-0.48-0.41 h-3.84c-0.24,0-0.43,0.17-0.47,0.41L9.25,5.35C8.66,5.59,8.12,5.92,7.63,6.29L5.24,5.33c-0.22-0.08-0.47,0-0.59,0.22L2.73,8.87 C2.62,9.08,2.66,9.34,2.86,9.48l2.03,1.58C4.84,11.36,4.8,11.69,4.8,12s0.02,0.64,0.06,0.94l-2.03,1.58 c-0.18,0.14-0.23,0.41-0.12,0.61l1.92,3.32c0.12,0.22,0.37,0.29,0.59,0.22l2.39-0.96c0.5,0.38,1.03,0.7,1.62,0.94l0.36,2.54 c0.05,0.24,0.24,0.41,0.48,0.41h3.84c0.24,0,0.44-0.17,0.47-0.41l0.36-2.54c0.59-0.24,1.13-0.56,1.62-0.94l2.39,0.96 c0.22,0.08,0.47,0,0.59-0.22l1.92-3.32c0.12-0.22,0.07-0.49-0.12-0.61L19.14,12.94z M12,15.6c-1.98,0-3.6-1.62-3.6-3.6 s1.62-3.6,3.6-3.6s3.6,1.62,3.6,3.6S13.98,15.6,12,15.6z"/></svg>
         </button>
       </div>
@@ -266,7 +268,40 @@ function renderFlow() {
     }
 
     if (winnerChoice !== null) {
+      const buildSummaryHtml = () => {
+        let shortL = ((txtTL1 === txtTL2 || !txtTL2) ? txtTL1 : `${txtTL1} / ${txtTL2}`).trim();
+        if (!shortL) shortL = flowIsDouble ? `${txtPL1} / ${txtPL2}` : txtPL1;
+        let shortR = ((txtTR1 === txtTR2 || !txtTR2) ? txtTR1 : `${txtTR1} / ${txtTR2}`).trim();
+        if (!shortR) shortR = flowIsDouble ? `${txtPR1} / ${txtPR2}` : txtPR1;
+
+        let swapCourts = (tossWinner === 'L' && (winnerChoice === 'RIGHT' || loserChoice === 'LEFT')) ||
+                         (tossWinner === 'R' && (winnerChoice === 'LEFT' || loserChoice === 'RIGHT'));
+        let origLeftServes = (tossWinner === 'L' && (winnerChoice === 'SERVICE' || loserChoice === 'RECEIVE')) ||
+                             (tossWinner === 'R' && (winnerChoice === 'RECEIVE' || loserChoice === 'SERVICE'));
+        let previewSrvL = swapCourts ? !origLeftServes : origLeftServes;
+
+        let leftDisp = swapCourts ? shortR : shortL;
+        let rightDisp = swapCourts ? shortL : shortR;
+
+        return `
+          <div class="toss-confirm-summary">
+            <div class="toss-summary-side">
+              <span class="toss-summary-dir">L</span>
+              <span class="toss-summary-name">${leftDisp}</span>
+              <span class="toss-summary-badge ${previewSrvL ? 'srv' : 'rcv'}">${previewSrvL ? 'S' : 'R'}</span>
+            </div>
+            <div class="toss-summary-divider">/</div>
+            <div class="toss-summary-side">
+              <span class="toss-summary-dir">R</span>
+              <span class="toss-summary-name">${rightDisp}</span>
+              <span class="toss-summary-badge ${!previewSrvL ? 'srv' : 'rcv'}">${!previewSrvL ? 'S' : 'R'}</span>
+            </div>
+          </div>
+        `;
+      };
+
       if (!flowHasCourtSelect) {
+        html += buildSummaryHtml();
         html += `<button class="action-btn" onclick="finalizeAndStart()">START MATCH</button>`;
       } else {
         let actualLoserName = (tossWinner === 'L') ? nameR : nameL;
@@ -294,6 +329,7 @@ function renderFlow() {
         html += `</div>`;
         
         if (loserChoice !== null) {
+          html += buildSummaryHtml();
           html += `<button class="action-btn" onclick="finalizeAndStart()">START MATCH</button>`;
         }
       }

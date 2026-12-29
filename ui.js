@@ -66,7 +66,8 @@ function syncBoardDOM() {
   
   let btnUndo = document.getElementById("btn-undo");
   if (btnUndo) {
-    if (hist.length > 0 || (sL === 0 && sR === 0 && !isOver && !isSelectingRoles)) {
+    let canUndoAtZero = (sL === 0 && sR === 0 && !isOver && !isSelectingRoles) && (flowIsDouble || (gL === 0 && gR === 0));
+    if (hist.length > 0 || canUndoAtZero) {
       btnUndo.style.color = "rgba(255,255,255,0.7)";
       btnUndo.style.pointerEvents = "auto";
     } else {
