@@ -13,8 +13,14 @@ let defaultSettings = {
   hasCourtSelect: true, 
   isOfficialCall: true, 
   isTeamMatch: false,
-  wakeLockMinutes: 3
+  wakeLockMinutes: 3,
+  tournamentName: "",
+  venue: "",
+  court: ""
 };
+
+// 本部QRから受け取った次試合用メタ情報（試合開始時にmatchMetaへ反映）
+let pendingMatchMeta = null;
 
 let flowStep = 1;
 let flowIsDouble = true;
@@ -257,6 +263,9 @@ function previewAndGenerateStartQR() {
       tR2: tR2Val,
       n: [pL1Val, pL2Val, pR1Val, pR2Val]
     };
+    if (defaultSettings.tournamentName) matchData.tournamentName = defaultSettings.tournamentName;
+    if (defaultSettings.venue) matchData.venue = defaultSettings.venue;
+    if (defaultSettings.court) matchData.court = defaultSettings.court;
     if (typeof generateStartMatchQR === 'function') {
       generateStartMatchQR(matchData);
     }

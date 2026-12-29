@@ -686,6 +686,31 @@ button, .side-panel, .player-tag {
   position: relative;
 }
 
+.roster-qr-icon-btn {
+  position: absolute;
+  left: 15px;
+  top: 15px;
+  background: transparent;
+  border: none;
+  color: rgba(255,255,255,0.65);
+  cursor: pointer;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.2s;
+}
+
+.roster-qr-icon-btn:active {
+  color: #FFFFFF;
+}
+
+.roster-qr-icon-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
 .roster-close-icon-btn {
   position: absolute;
   right: 15px;
@@ -866,16 +891,64 @@ textarea.smart-field {
 /* =========================================
    ルールカンペ ＆ 設定モーダル用スタイル
 ========================================= */
-.board-format-info {
-  text-align: center;
-  font-size: 11px;
-  color: #636366; 
-  padding: 8px 10px 12px 10px;
-  font-weight: bold;
-  letter-spacing: 0.5px;
+.board-bottom-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px 10px 12px;
   width: 100%;
   flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.board-format-info {
+  text-align: left;
+  font-size: 11px;
+  color: #636366; 
+  font-weight: bold;
+  letter-spacing: 0.5px;
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   pointer-events: none; 
+}
+
+.shuttle-counter-wrap {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.shuttle-counter-btn,
+.shuttle-minus-btn {
+  background: rgba(255, 255, 255, 0.04);
+  color: #94A3B8;
+  border: 1px solid #2C2C2E;
+  border-radius: 6px;
+  height: 24px;
+  font-size: 11px;
+  font-weight: bold;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+}
+
+.shuttle-minus-btn {
+  width: 24px;
+  padding: 0;
+  font-size: 13px;
+}
+
+.shuttle-counter-btn:active,
+.shuttle-minus-btn:active {
+  background: rgba(255, 255, 255, 0.12);
+  color: #FFFFFF;
 }
 
 .flow-header-actions {

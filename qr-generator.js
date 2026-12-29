@@ -78,6 +78,8 @@ function openCurrentMatchQRModal() {
       matchTimeline: matchTimeline,
       matchStartTime: (typeof matchStartTime !== 'undefined') ? matchStartTime : null,
       matchEndTime: (typeof matchEndTime !== 'undefined') ? matchEndTime : null,
+      matchMeta: (typeof matchMeta !== 'undefined' && matchMeta) ? { ...matchMeta } : null,
+      shuttleCount: (typeof shuttleCount === 'number') ? shuttleCount : 0,
       recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null
     };
 
@@ -112,6 +114,26 @@ function generateStartMatchQR(matchData) {
     generateAndShowQRSequence(matchData, overlay);
   } catch (e) {
     alert("初期設定データのQRコード生成に失敗しました。");
+    console.error(e);
+  }
+}
+
+/**
+ * 【出力側】名簿（ROSTER）データを他端末へ共有するためのQR表示
+ */
+function generateRosterQR(rosterPayload) {
+  const overlay = document.getElementById('qr-direct-overlay');
+  if (!overlay) return;
+
+  if (qrAnimationTimer) {
+    clearInterval(qrAnimationTimer);
+    qrAnimationTimer = null;
+  }
+
+  try {
+    generateAndShowQRSequence(rosterPayload, overlay);
+  } catch (e) {
+    alert("名簿データのQRコード生成に失敗しました。");
     console.error(e);
   }
 }

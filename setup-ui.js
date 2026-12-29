@@ -11,8 +11,15 @@ function updateBoardFormatInfo() {
   let ptStr = `${flowMaxPoints}pt`;
   let deuceLimit = (flowMaxPoints === 21) ? 30 : ((flowMaxPoints === 15) ? 21 : 15);
   let settingStr = flowHasSetting ? `デュースあり (${deuceLimit})` : "デュースなし";
+
+  let prefixParts = [];
+  if (typeof matchMeta !== 'undefined' && matchMeta) {
+    if (matchMeta.court) prefixParts.push(`C${matchMeta.court}`);
+    if (matchMeta.matchNo) prefixParts.push(`#${matchMeta.matchNo}`);
+  }
+  let prefix = prefixParts.length > 0 ? `${prefixParts.join(' ')} / ` : "";
   
-  infoEl.innerText = `${typeStr} / ${gameStr} / ${ptStr} / ${settingStr}`;
+  infoEl.innerText = `${prefix}${typeStr} / ${gameStr} / ${ptStr} / ${settingStr}`;
 }
 
 function renderFlow() {

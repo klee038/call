@@ -540,3 +540,45 @@ function clearAllRoster() {
     renderRosterList();
   }
 }
+
+/**
+ * 名簿データをQRコードで他端末へ共有する（絞り込み中は対象チームのみ）
+ */
+function exportRosterToQR() {
+  let roster = getRoster();
+  if (roster.length === 0) {
+    alert("共有できる名簿データがありません。");
+    return;
+  }
+
+  let searchEl = document.getElementById('roster-search-team');
+  let searchQ = searchEl ? searchEl.value.trim().toLowerCase() : "";
+  let targetList = roster;
+  let labelDesc = `登録されている全 ${roster.length}名`;
+
+  if (searchQ) {
+    targetList = roster.filter(p => {
+      let pTeam = (p.team || "").toLowerCase();
+      if (searchQ === "(所属なし)") return pTeam === "";
+      return pTeam.includes(searchQ);
+    });
+    if (targetList.length === 0) {
+      alert("絞り込み条件に該当する選手がいません。");
+      return;
+    }
+    let displayQ = searchQ === "(所属なし)" ? "所属なし" : searchQ;
+    labelDesc = `絞り込み中の「${displayQ}」（${targetList.length}名）`;
+  }
+
+  if (confirm(`${labelDesc} の名簿共有QRコードを発行しますか？`)) {
+    let payload = {
+      qrType: "ROSTER",
+      r: targetList.map(p => p.team ? [p.name, p.team] : [p.name])
+    };
+    if (typeof generateRosterQR === 'function') {
+      generateRosterQR(payload);
+    } else {
+      alert("QR生成機能が読み込まれていません。");
+    }
+  }
+}

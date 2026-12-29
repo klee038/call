@@ -110,9 +110,12 @@
 
 .line-blank {
   flex-grow: 1;
+  min-width: 0;
   padding-left: 5px;
   text-align: right; /* 記入内容は右揃え */
   font-family: "Helvetica Neue", Arial, sans-serif;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* -----------------------------------------

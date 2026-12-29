@@ -467,6 +467,19 @@ function toggleIntervalTimerPause() {
   }
 }
 
+function getTwentySecondsCallText() {
+  let courtVal = (typeof matchMeta !== 'undefined' && matchMeta && matchMeta.court) ? String(matchMeta.court).trim() : "";
+  if (!courtVal) {
+    return { en: "20 seconds.", kana: "トゥエンティ・セカンズ" };
+  }
+  let num = parseInt(courtVal, 10);
+  let courtKana = (!isNaN(num) && String(num) === courtVal && num >= 1 && num < KANA_NUM.length) ? KANA_NUM[num] : courtVal;
+  return {
+    en: `Court ${courtVal}, 20 seconds.`,
+    kana: `コート${courtKana}、トゥエンティ・セカンズ`
+  };
+}
+
 function tickIntervalTimer() {
   if (!intervalTimerActive || intervalTimerPaused) return;
 
@@ -476,10 +489,11 @@ function tickIntervalTimer() {
 
   if (remaining <= 20 && !intervalTimer20sNotified) {
     intervalTimer20sNotified = true;
+    const call20 = getTwentySecondsCallText();
     const enEl = document.getElementById("board-call-en");
     const kanaEl = document.getElementById("board-call-kana");
-    if (enEl) enEl.innerHTML = "20 seconds.";
-    if (kanaEl) kanaEl.innerHTML = "トゥエンティ・セカンズ";
+    if (enEl) enEl.innerHTML = call20.en;
+    if (kanaEl) kanaEl.innerHTML = call20.kana;
   }
 
   if (remaining <= 0) {
@@ -508,7 +522,8 @@ function renderIntervalTimerUI(sec) {
   if (sec <= 0) {
     callEl.innerText = "TIME — NEXTで再開";
   } else if (sec <= 20) {
-    callEl.innerText = "20 seconds.（トゥエンティ・セカンズ）";
+    const call20 = getTwentySecondsCallText();
+    callEl.innerText = `${call20.en}（${call20.kana}）`;
   } else if (intervalTimerPaused) {
     callEl.innerText = "タップで再開";
   } else {

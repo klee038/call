@@ -38,12 +38,20 @@ function closeSettingModal() {
   if (overlay) overlay.style.display = "none";
 }
 
+function escapeSettingAttr(str) {
+  return String(str || "").replace(/&/g, "&amp;").replace(/"/g, "&quot;");
+}
+
 function updateTempSetting(key, value) {
   tempSettings[key] = value;
   renderSettingModal(true);
 }
 
 function applySettings() {
+  tempSettings.tournamentName = (tempSettings.tournamentName || "").trim();
+  tempSettings.venue = (tempSettings.venue || "").trim();
+  tempSettings.court = (tempSettings.court || "").trim();
+
   defaultSettings = { ...tempSettings };
   localStorage.setItem('call_default_settings', JSON.stringify(defaultSettings));
 
@@ -56,6 +64,14 @@ function applySettings() {
   flowHasCourtSelect = defaultSettings.hasCourtSelect !== undefined ? defaultSettings.hasCourtSelect : false;
   flowIsOfficialCall = defaultSettings.isOfficialCall !== undefined ? defaultSettings.isOfficialCall : true;
   flowIsTeamMatch = defaultSettings.isTeamMatch !== undefined ? defaultSettings.isTeamMatch : false;
+
+  if (typeof matchMeta !== 'undefined' && matchMeta) {
+    if (!matchMeta.matchId) {
+      matchMeta.tournamentName = defaultSettings.tournamentName;
+      matchMeta.venue = defaultSettings.venue;
+      matchMeta.court = defaultSettings.court;
+    }
+  }
 
   resetWakeLockTimer();
   
@@ -157,6 +173,14 @@ function renderSettingModal(keepScroll = false) {
           <button class="toggle-item ${tempSettings.wakeLockMinutes === 3 ? 'selected' : ''}" onclick="updateTempSetting('wakeLockMinutes', 3)" style="flex:1; padding: 8px 0; font-size: 13px;">3分</button>
           <button class="toggle-item ${tempSettings.wakeLockMinutes === 5 ? 'selected' : ''}" onclick="updateTempSetting('wakeLockMinutes', 5)" style="flex:1; padding: 8px 0; font-size: 13px;">5分</button>
           <button class="toggle-item ${tempSettings.wakeLockMinutes === 10 ? 'selected' : ''}" onclick="updateTempSetting('wakeLockMinutes', 10)" style="flex:1; padding: 8px 0; font-size: 13px;">10分</button>
+        </div>
+      </div>
+      <div class="setting-row" style="flex-direction: column; align-items: flex-start; gap: 8px; border-bottom: 1px solid rgba(255,255,255,0.05); padding-top: 12px;">
+        <div class="setting-label" style="font-size: 14px; color: #94A3B8;">大会情報 (任意・PDF / コール反映)</div>
+        <input type="text" class="smart-field roster-field" style="padding: 9px 10px; font-size: 13px;" placeholder="大会名 (空欄可)" value="${escapeSettingAttr(tempSettings.tournamentName)}" oninput="tempSettings.tournamentName = this.value">
+        <div style="display: flex; gap: 8px; width: 100%;">
+          <input type="text" class="smart-field roster-field" style="flex: 2; padding: 9px 10px; font-size: 13px;" placeholder="開催場所" value="${escapeSettingAttr(tempSettings.venue)}" oninput="tempSettings.venue = this.value">
+          <input type="text" class="smart-field roster-field" style="flex: 1; padding: 9px 10px; font-size: 13px;" placeholder="コート" value="${escapeSettingAttr(tempSettings.court)}" oninput="tempSettings.court = this.value">
         </div>
       </div>
       <div class="setting-row" style="flex-direction: column; align-items: flex-start; gap: 10px; border-bottom: none; padding-top: 15px;">

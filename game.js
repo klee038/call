@@ -30,6 +30,17 @@ let matchEndTime = null;
 let lastScoreTapTime = 0;
 const SCORE_TAP_COOLDOWN_MS = 400;
 
+// 大会・本部連携メタ情報 & 使用シャトル数
+let matchMeta = {
+  matchId: "",
+  tournamentName: "",
+  venue: "",
+  court: "",
+  matchNo: "",
+  callTime: ""
+};
+let shuttleCount = 0;
+
 function resetNames() {
   flowStep = 1;
   tossWinner = null; winnerChoice = null; loserChoice = null;
@@ -44,8 +55,12 @@ function resetNames() {
   matchStartTime = null;
   matchEndTime = null;
   lastScoreTapTime = 0;
+  shuttleCount = 0;
+  matchMeta = { matchId: "", tournamentName: "", venue: "", court: "", matchNo: "", callTime: "" };
+  if (typeof pendingMatchMeta !== 'undefined') pendingMatchMeta = null;
   justAfterInterval = false;
   if (typeof stopIntervalTimer === 'function') stopIntervalTimer();
+  if (typeof updateShuttleUI === 'function') updateShuttleUI();
   sL = 0; sR = 0; gL = 0; gR = 0;
   isOver = false; needsOverlay = false; ivDoneInThisGame = false; isSelectingRoles = true;
   overlayMsg = ""; resultDetails = ""; ceNotice = ""; annL = ""; annR = "";
@@ -97,6 +112,21 @@ function finalizeAndStart() {
   initialNL1 = txtPL1; initialNL2 = txtPL2; initialNR1 = txtPR1; initialNR2 = txtPR2; 
   matchScoreHistory = []; matchTimeline = []; justAfterInterval = false;
   matchStartTime = null; matchEndTime = null; lastScoreTapTime = 0;
+  shuttleCount = 0;
+
+  let pm = (typeof pendingMatchMeta !== 'undefined' && pendingMatchMeta) ? pendingMatchMeta : {};
+  let ds = (typeof defaultSettings !== 'undefined' && defaultSettings) ? defaultSettings : {};
+  matchMeta = {
+    matchId: pm.matchId || "",
+    tournamentName: pm.tournamentName || ds.tournamentName || "",
+    venue: pm.venue || ds.venue || "",
+    court: pm.court || ds.court || "",
+    matchNo: pm.matchNo || "",
+    callTime: pm.callTime || ""
+  };
+  if (typeof pendingMatchMeta !== 'undefined') pendingMatchMeta = null;
+  if (typeof updateBoardFormatInfo === 'function') updateBoardFormatInfo();
+  if (typeof updateShuttleUI === 'function') updateShuttleUI();
 
   let swapCourts = (tossWinner === 'L' && (winnerChoice === 'RIGHT' || loserChoice === 'LEFT')) ||
                    (tossWinner === 'R' && (winnerChoice === 'LEFT' || loserChoice === 'RIGHT'));
@@ -447,9 +477,24 @@ function buildCurrentStateSnapshot() {
     overlayMsg, resultDetails, ceNotice, annL, annR, shownCountL, shownCountR, justAfterInterval,
     initialTL1, initialTL2, initialTR1, initialTR2, initialNL1, initialNL2, initialNR1, initialNR2,
     matchScoreHistory, matchDefaultRole, matchTimeline, matchStartTime, matchEndTime,
+    matchMeta: { ...matchMeta },
+    shuttleCount,
     hist, redoStack,
     recorderData: (typeof Recorder !== 'undefined') ? Recorder.exportData() : null
   };
+}
+
+function addShuttleCount(delta) {
+  shuttleCount = Math.max(0, shuttleCount + delta);
+  updateShuttleUI();
+  if (typeof saveActiveBackup === 'function') saveActiveBackup();
+}
+
+function updateShuttleUI() {
+  const valEl = document.getElementById("shuttle-count-val");
+  const minusBtn = document.getElementById("btn-shuttle-minus");
+  if (valEl) valEl.innerText = shuttleCount;
+  if (minusBtn) minusBtn.style.display = shuttleCount > 0 ? "inline-flex" : "none";
 }
 
 function exportCurrentMatchPDF() {

@@ -407,6 +407,16 @@ function resumeMatchFromState(state) {
   matchDefaultRole = state.matchDefaultRole || {};
   matchStartTime = state.matchStartTime || null;
   matchEndTime = state.matchEndTime || null;
+  let sm = state.matchMeta || {};
+  matchMeta = {
+    matchId: sm.matchId || state.matchId || "",
+    tournamentName: sm.tournamentName || state.tournamentName || "",
+    venue: sm.venue || state.venue || "",
+    court: sm.court || state.court || "",
+    matchNo: sm.matchNo || state.matchNo || "",
+    callTime: sm.callTime || state.callTime || ""
+  };
+  shuttleCount = typeof state.shuttleCount === 'number' ? state.shuttleCount : 0;
   if (typeof lastScoreTapTime !== 'undefined') lastScoreTapTime = 0;
   
   matchTimeline = state.matchTimeline || [];
@@ -449,6 +459,8 @@ function resumeMatchFromState(state) {
 
   document.getElementById("game-flow-container").style.display = "none";
   document.getElementById("board-ui").style.display = "flex";
+  if (typeof updateBoardFormatInfo === 'function') updateBoardFormatInfo();
+  if (typeof updateShuttleUI === 'function') updateShuttleUI();
   
   if (isSelectingRoles) {
     if (typeof initRoleSelectionOverlay === 'function') initRoleSelectionOverlay();

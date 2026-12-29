@@ -39,6 +39,43 @@ function processScannedData(data) {
     return;
   }
 
+  // 名簿（ROSTER）QRの自動判別と取り込み
+  if (data.qrType === "ROSTER") {
+    let rawList = Array.isArray(data.r) ? data.r : (Array.isArray(data.roster) ? data.roster : []);
+    let parsedPlayers = rawList.map(item => {
+      if (Array.isArray(item)) {
+        return { name: String(item[0] || "").trim().replace(/　/g, ' '), team: String(item[1] || "").trim() };
+      } else if (item && typeof item === 'object') {
+        return { name: String(item.name || "").trim().replace(/　/g, ' '), team: String(item.team || "").trim() };
+      }
+      return null;
+    }).filter(p => p && p.name);
+
+    if (parsedPlayers.length === 0) {
+      alert("取り込める選手データが見つかりませんでした。");
+      return;
+    }
+
+    if (confirm(`名簿データ（${parsedPlayers.length}名）を受信しました。\n現在の名簿に追加しますか？（重複はスキップされます）`)) {
+      let roster = (typeof getRoster === 'function') ? getRoster() : [];
+      let addedCount = 0;
+      parsedPlayers.forEach(p => {
+        if (!roster.some(r => r.name === p.name && (r.team || "") === p.team)) {
+          roster.push(p);
+          addedCount++;
+        }
+      });
+      if (typeof saveRoster === 'function') saveRoster(roster);
+      if (typeof renderRosterList === 'function') renderRosterList();
+      if (addedCount > 0) {
+        alert(`${addedCount}名の選手を名簿に追加しました！`);
+      } else {
+        alert("受信した選手はすべて既に名簿へ登録済みでした。");
+      }
+    }
+    return;
+  }
+
   if (data.isOver) {
     try {
       let historyList = [];
@@ -128,8 +165,25 @@ function processScannedData(data) {
     
     let lPlayers = isD ? `${lTeam1}${l1} & ${lTeam2}${l2}` : `${lTeam1}${l1}`;
     let rPlayers = isD ? `${rTeam1}${r1} & ${rTeam2}${r2}` : `${rTeam1}${r1}`;
-    
+
+    let rawMeta = data.matchMeta || {};
+    let metaObj = {
+      matchId: String(rawMeta.matchId || data.matchId || data.mid || "").trim(),
+      tournamentName: String(rawMeta.tournamentName || data.tournamentName || data.tn || "").trim(),
+      venue: String(rawMeta.venue || data.venue || data.vn || "").trim(),
+      court: String(rawMeta.court || data.court || data.ct || "").trim(),
+      matchNo: String(rawMeta.matchNo || data.matchNo || data.mn || "").trim(),
+      callTime: String(rawMeta.callTime || data.callTime || data.clt || "").trim()
+    };
+
+    let metaInfoParts = [];
+    if (metaObj.tournamentName) metaInfoParts.push(metaObj.tournamentName);
+    if (metaObj.court) metaInfoParts.push(`${metaObj.court}コート`);
+    if (metaObj.matchNo) metaInfoParts.push(`#${metaObj.matchNo}`);
+    let metaBlock = metaInfoParts.length > 0 ? `【試合情報】\n${metaInfoParts.join(' / ')}\n\n` : "";
+
     let confirmMsg = `以下の試合データを受信しました。\nこの試合を開始（トス画面へ移動）しますか？\n\n` +
+                     metaBlock +
                      `【ルール】\n${ruleStr}\n\n` +
                      `【LEFT】\n${lPlayers}\n\n` +
                      `【RIGHT】\n${rPlayers}`;
@@ -141,6 +195,7 @@ function processScannedData(data) {
       flowHasSetting = hasSet;
       flowHasCourtSelect = (data.flowHasCourtSelect !== undefined) ? data.flowHasCourtSelect : (data.hc !== undefined ? data.hc : true);
       flowIsTeamMatch = isTeam;
+      if (typeof pendingMatchMeta !== 'undefined') pendingMatchMeta = metaObj;
       
       txtTL1 = tL1Val;
       txtTL2 = tL2Val;

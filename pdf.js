@@ -74,6 +74,14 @@ function generatePDF(state) {
     durationStr = `${mins}分`;
   }
 
+  let meta = state.matchMeta || {};
+  let tournamentNameStr = meta.tournamentName || state.tournamentName || "";
+  let venueStr = meta.venue || state.venue || "";
+  let matchNoStr = meta.matchNo || state.matchNo || "";
+  let courtStr = meta.court || state.court || "";
+  let callTimeStr = meta.callTime || state.callTime || "";
+  let shuttleStr = (typeof state.shuttleCount === 'number' && state.shuttleCount > 0) ? `${state.shuttleCount}個` : "";
+
   const getGameRowsHTML = (gameIndex, gameLabelStr, isLastGame) => {
     let tableData = [];
     if (typeof Recorder !== 'undefined' && state.recorderData) {
@@ -235,9 +243,9 @@ function generatePDF(state) {
       <div class="sheet-title" style="color: #000; margin-top: 10px;">ス コ ア シ ー ト <span style="font-size:14px; letter-spacing: 2px;">(得点用紙)</span></div>
       <div class="sheet-header" style="color: #000;">
         <div class="header-side">
-          <div class="header-line">大会名：<span class="line-blank"></span></div>
+          <div class="header-line">大会名：<span class="line-blank" style="font-size: 11px;">${tournamentNameStr}</span></div>
           <div class="header-line">大会種別：<span class="line-blank" style="font-size: 11px;">${tournamentTypeLabel}</span></div>
-          <div class="header-line">開催場所：<span class="line-blank"></span></div>
+          <div class="header-line">開催場所：<span class="line-blank" style="font-size: 11px;">${venueStr}</span></div>
           <div class="header-line">大会期日：<span class="line-blank">${matchDate}</span></div>
         </div>
         <div class="header-center">
@@ -265,9 +273,9 @@ function generatePDF(state) {
         </div>
         <div class="header-side">
           <div class="header-line">種目：<span class="line-blank" style="font-size: 11px;">${matchTypeStr}</span></div>
-          <div class="header-line">試合番号：<span class="line-blank"></span></div>
-          <div class="header-line">コート：<span class="line-blank"></span></div>
-          <div class="header-line">コール時刻：<span class="line-blank"></span></div>
+          <div class="header-line">試合番号：<span class="line-blank">${matchNoStr}</span></div>
+          <div class="header-line">コート：<span class="line-blank">${courtStr}</span></div>
+          <div class="header-line">コール時刻：<span class="line-blank">${callTimeStr}</span></div>
         </div>
       </div>
       ${allGamesHTML}
@@ -281,7 +289,7 @@ function generatePDF(state) {
           <div class="footer-time-box">開始時刻：<span class="time-line">${startTimeStr}</span></div>
           <div class="footer-time-box">終了時刻：<span class="time-line">${endTimeStr}</span></div>
           <div class="footer-time-box">試合時間：<span class="time-line">${durationStr}</span></div>
-          <div class="footer-time-box">使用シャトル数：<span class="time-line"></span></div>
+          <div class="footer-time-box">使用シャトル数：<span class="time-line">${shuttleStr}</span></div>
         </div>
       </div>
     </div>
